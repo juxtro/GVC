@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Visa Lab — مولد بطاقات ڤيزا</title>
+<style>
+  :root{
+    --bg0:#041024; --bg1:#06253b; --accent1:#06b6d4; --accent2:#0ea5a4;
+    --muted:#9fb0c8; --danger:#ef4444; --glass: rgba(255,255,255,0.04);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:Inter, "Segoe UI", Tahoma, Arial, sans-serif;direction:rtl;background:
+    radial-gradient(800px 420px at 10% 10%, rgba(14,165,164,0.06), transparent 6%),
+    linear-gradient(180deg,var(--bg0),var(--bg1));color:#eaf6fb}
+  a{color:inherit;text-decoration:none}
+
+  /* topbar */
+  .topbar{
+    max-width:1100px;margin:18px auto;padding:12px 16px;border-radius:12px;
+    display:flex;justify-content:space-between;align-items:center;gap:12px;background:linear-gradient(90deg,var(--danger),#ff6b6b);
+    color:#fff;font-weight:800;
+  }
+  .top-left{font-size:14px}
+  .top-right{display:flex;gap:10px;align-items:center}
+
+  /* main layout */
+  .wrap{max-width:1100px;margin:12px auto;padding:18px}
+  .hero{display:grid;grid-template-columns:380px 1fr;gap:22px;align-items:start}
+
+  .panel{background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.00));
+    border:1px solid rgba(255,255,255,0.04);padding:18px;border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,0.6);}
+
+  /* preview card */
+  .visa-hero{
+    width:320px;height:200px;border-radius:16px;padding:18px;color:#fff;position:relative;overflow:hidden;
+    background:linear-gradient(135deg,#0b61a8,#0a4d85);box-shadow:0 22px 48px rgba(2,10,20,0.6);transition:transform .45s;
+  }
+  .visa-hero:hover{transform:translateY(-8px) rotate(-1deg) scale(1.01)}
+  .chip{width:50px;height:36px;border-radius:6px;background:linear-gradient(180deg,#f2f2f2,#cfcfcf)}
+  .flag{font-weight:900}
+  .num{font-family: "Courier New", monospace; font-size:18px;letter-spacing:3px;margin-top:8px}
+  .meta{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-top:6px;color:rgba(255,255,255,0.95)}
+
+  /* controls */
+  .controls{display:flex;flex-direction:column;gap:12px}
+  .headline{font-size:26px;font-weight:900}
+  .desc{color:var(--muted);font-size:14px;line-height:1.4}
+  .actions{display:flex;gap:12px;align-items:center;margin-top:6px;flex-wrap:wrap}
+  .btn{padding:12px 16px;border-radius:12px;border:0;cursor:pointer;font-weight:900;font-size:14px}
+  .btn-primary{background:linear-gradient(90deg,var(--accent2),var(--accent1));color:#012426;box-shadow:0 10px 30px rgba(6,182,212,0.08)}
+  .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+  .download{background:linear-gradient(90deg,#ffd86b,#ff9a3c);color:#2b1600;padding:10px 12px;border-radius:10px;font-weight:800}
+
+  .note{font-size:12px;color:var(--muted)}
+
+  /* cards grid */
+  .cards-area{margin-top:18px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+
+  /* each card */
+  .card-wrap{perspective:1000px}
+  .card{height:160px;border-radius:12px;position:relative;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.2,.9,.3,1);cursor:pointer}
+  .card.flipped{transform:rotateY(180deg)}
+  .face{position:absolute;inset:0;border-radius:12px;padding:12px;backface-visibility:hidden;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 8px 20px rgba(2,6,23,0.5), inset 0 1px 0 rgba(255,255,255,0.02)}
+  .front{background: linear-gradient(135deg,#0a66ab,#0a4d85);color:white;border:1px solid rgba(255,255,255,0.03)}
+  .back{transform:rotateY(180deg);background:linear-gradient(180deg,#081526,#071226);color:#e6eef8;border:1px solid rgba(255,255,255,0.03)}
+  .card .num{font-size:15px;letter-spacing:2px}
+  .card .name{font-weight:800}
+  .mag{height:36px;background:#111;border-radius:4px;margin:8px 0}
+  .cvv{background:#fff;padding:6px 8px;border-radius:6px;font-weight:800;color:#000}
+
+  /* modal */
+  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;padding:24px;z-index:60}
+  .modal{width:100%;max-width:720px;background:linear-gradient(180deg,#071226,#0b1b2b);border-radius:12px;padding:20px;color:#e6eef8;box-shadow:0 10px 40px rgba(2,6,23,0.6)}
+  .modal h2{margin:0 0 8px 0}
+  .modal p{color:var(--muted);line-height:1.6}
+  .modal .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .modal .badge{background:rgba(255,255,255,0.03);padding:8px 10px;border-radius:10px;font-weight:700}
+
+  .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+
+  @media (max-width:920px){.hero{grid-template-columns:1fr;gap:14px}.visa-hero{transform:none}}
+</style>
+</head>
+<body>
+
+  <!-- TOPBAR مع زر شكون حنا -->
+  <div class="topbar" role="banner">
+    <div class="top-left">تأكد أن الرقم الأول في ڤيزا يجب أن يكون <strong>4</strong> · كل رقم 16 خانة.</div>
+    <div class="top-right">
+      <button class="btn btn-ghost" id="whoBtn" aria-haspopup="dialog">شكون حنا</button>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="hero">
+
+      <!-- LEFT preview -->
+      <aside class="panel" aria-label="معاينة البطاقة">
+        <div style="display:flex;gap:12px;align-items:center">
+          <div style="width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,var(--accent1),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:900;color:#022426">VL</div>
+          <div>
+            <div style="font-size:18px;font-weight:900">Visa Lab</div>
+            <div style="color:var(--muted);font-size:13px;margin-top:6px">مولد بطاقات ڤيزا — تصميم احترافي للعرض والاختبار.</div>
+          </div>
+        </div>
+
+        <div style="margin-top:14px;display:flex;flex-direction:column;gap:12px;align-items:center">
+          <div class="visa-hero" id="heroCard" role="img" aria-label="معاينة بطاقة ڤيزا">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div class="chip" aria-hidden="true"></div>
+              <div class="flag">VISA</div>
+            </div>
+
+            <div class="num" id="heroNumber">4 1234 5678 9012 345</div>
+
+            <div class="meta" style="margin-top:6px">
+              <div>
+                <div style="font-size:11px;color:rgba(255,255,255,0.9)">اسم حامل البطاقة</div>
+                <div id="heroName" style="font-weight:800">أحمد العلوي</div>
+              </div>
+              <div style="text-align:left">
+                <div style="font-size:11px;color:rgba(255,255,255,0.9)">انتهاء</div>
+                <div id="heroExpiry" style="font-weight:800">09/29</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:8px;text-align:center;">
+            <small class="note">اضغط على "Generate" لتوليد 10 بطاقات ڤيزا كاملة.</small>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT controls -->
+      <section class="panel controls" aria-label="تحكمات المولد">
+        <div>
+          <div class="headline">مولد بطاقات ڤيزا — احترافي</div>
+          <div class="desc">كل رقم يبدأ بـ <strong>4</strong>، ويتكوّن من 16 خانة. الأرقام غير صالحة عمداً (TEST - INVALID).</div>
+        </div>
+
+        <div class="actions" style="margin-top:12px">
+          <button class="btn btn-primary" id="genBtn">Generate</button>
+          <button class="btn btn-ghost" id="regenBtn">لمحة سريعة</button>
+          <button class="btn download" id="downloadCsv">تنزيل CSV</button>
+        </div>
+
+        <div style="margin-top:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <div class="note">عدد البطاقات: <strong id="countLabel">10</strong></div>
+          <div class="note">تنبيه: الأرقام للاختبار فقط — لا تستخدمها للمعاملات.</div>
+        </div>
+
+        <div class="cards-area" style="margin-top:14px">
+          <div class="grid" id="cardsGrid" aria-live="polite" aria-label="قائمة البطاقات">
+            <!-- البطاقات تولد هنا -->
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- Modal "شكون حنا" -->
+  <div class="modal-backdrop" id="modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal" role="document">
+      <h2>شكون حنا</h2>
+      <p style="white-space:pre-line">
+حنا هوما لي حواوك ههههههه نايس برانك
+إلى ماعجبكش الخال خشب صبعك فكرك الهرگاوي وقول عاش الملك
+      </p>
+
+      <div class="row" style="margin-top:8px">
+        <div class="badge">DemoCards</div>
+        <div class="badge">عرض: 10 بطاقات ڤيزا</div>
+        <div class="badge">تنبيه: للاختبار فقط</div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="closeModal">إغلاق</button>
+        <button class="btn btn-primary" id="backBtn">رجع التقود</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* =========================
+   أسماء (>100)
+   ========================= */
+const NAMES = [
+"أحمد العلوي","محمد بنعمر","إبراهيم شريف","علي الصافي","خالد المرزوقي","مصطفى الهاشمي",
+"سعيد القادري","ياسين المرابط","أنس الحداد","يحيى بنسليمان","رامي فاضل","هشام السعيد",
+"زياد منصور","سليم الرفاعي","أيمن البرق","فادي الخطيب","عماد موسى","طارق نصر",
+"نبيل التازي","مازن الكيلاني","مهدي الحارثي","شكيب الهادي","وسام جميل","رامز دلول",
+"أنور خالد","نور الدين المكاوي","سلمان الصديق","رائد الياسين","فرحان الشريف",
+"بدر الدين","حسان المكي","جواد الفرحان","باسم اليوسف","سامي قاسم","لطيف بنجلون",
+"مروان البقالي","مازن زيدان","معاذ صلاح","كريم توفيق","هاني البرعي","زيان عماري",
+"سهيل بلال","غيث عبيد","أكرم حسنين","فؤاد الحسن","جاويد شاه","مهند العتيبي","بلال راضي",
+"مؤيد السالم","عبد الرحيم حرز","وليد القيسي","حاتم فقير","نعيم الجبوري","إياد عادل",
+"صادق مرزوق","بشير حسان","سفيان مراد","حاتم جلال","ياسر قدور","مهدي النوري","يامن الخليل",
+"هيثم رشدي","بهيج المقداد","زهير نادر","وسيم جمال","جلال أمين","قيس بكر","صالح عادل",
+"معتز شاكر","إيهاب مرسي","كامل شوقي","فاروق نجيب","عدنان أحمد","مهاجم رشيد","جمال يوسف",
+"ناصر محمد","كمال شريف","خليل نعيم","ريان كمال","حكيم سعيد","زكريا ناجي",
+"شمّاس الحريري","ملاك ناصر","وفاء السعيد","منى الخزاعي","لمى الفرّاج","سدوم محسن",
+"رائد تيمور","يعقوب فؤاد","رندة جميل","لمياء صالح","نوال شريف","هدى الأنصاري",
+"سيلين مرشد","أميرة القيسي","لينا محمود","هبة المولى","سوسن عادل","رغد مكي",
+"صفاء حاتم","وفّاء لطف","ندى ياسين","آية سامي","نور الهدى"
+];
+
+function rnd(n){ return Math.floor(Math.random()*n); }
+
+/* Luhn check */
+function luhnCheck(numberStr){
+  const digits = numberStr.replace(/\D/g,'').split('').map(d=>parseInt(d,10));
+  let sum = 0, alt = false;
+  for(let i=digits.length-1;i>=0;i--){
+    let d = digits[i];
+    if(alt){ d = d*2; if(d>9) d -= 9; }
+    sum += d; alt = !alt;
+  }
+  return sum % 10 === 0;
+}
+
+/* توليد رقم ڤيزا (16) يبدأ بـ4 ويُضمن أنه غير صالح لوهـن */
+function generateVisaNumberInvalid(){
+  let num = '4';
+  while(num.length < 16) num += String(Math.floor(Math.random()*10));
+  if(luhnCheck(num)){
+    let last = parseInt(num[num.length-1],10);
+    let attempt = (last + 1) % 10;
+    num = num.slice(0,-1) + String(attempt);
+    if(luhnCheck(num)){
+      for(let i=0;i<9 && luhnCheck(num); i++){
+        const newLast = Math.floor(Math.random()*10);
+        if(newLast !== last) num = num.slice(0,-1) + String(newLast);
+      }
+    }
+  }
+  return num.slice(0,16);
+}
+
+function formatVisaDisplay(num){
+  return `${num.slice(0,4)} ${num.slice(4,8)} ${num.slice(8,12)} ${num.slice(12,16)} (TEST - INVALID)`;
+}
+function randomExpiry(){ const year = new Date().getFullYear() + Math.floor(Math.random()*6) + 1; const mm = String(Math.floor(Math.random()*12)+1).padStart(2,'0'); return `${mm}/${String(year).slice(-2)}`; }
+function randomCVV(){ return String(Math.floor(Math.random()*900)+100); }
+function randomName(){ return NAMES[rnd(NAMES.length)]; }
+
+/* build card */
+function buildCardDOM(data){
+  const wrap = document.createElement('div'); wrap.className='card-wrap';
+  const c = document.createElement('div'); c.className='card';
+  const front = document.createElement('div'); front.className='face front';
+  front.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div style="width:40px;height:30px;border-radius:6px;background:linear-gradient(180deg,#f2f2f2,#cfcfcf)"></div>
+      <div style="font-weight:900">VISA</div>
+    </div>
+    <div class="num">${formatVisaDisplay(data.number)}</div>
+    <div class="meta" style="margin-top:6px">
+      <div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.9)">اسم حامل البطاقة</div>
+        <div class="name">${data.name}</div>
+      </div>
+      <div style="text-align:left">
+        <div style="font-size:11px;color:rgba(255,255,255,0.9)">انتهاء</div>
+        <div class="expiry">${data.expiry}</div>
+      </div>
+    </div>
+  `;
+  const back = document.createElement('div'); back.className='face back';
+  back.innerHTML = `
+    <div class="mag"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div style="font-size:12px;color:var(--muted)">توقيع</div>
+      <div style="display:flex;align-items:center;gap:8px"><div class="cvv">${data.cvv}</div></div>
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-top:8px">ملاحظة: هذه الأرقام للاختبار فقط — غير صالحة للاستخدام العملي.</div>
+  `;
+  c.appendChild(front); c.appendChild(back); wrap.appendChild(c);
+
+  c.addEventListener('click', ()=> c.classList.toggle('flipped'));
+  c.tabIndex = 0;
+  c.addEventListener('keydown', (e)=>{ if(e.key==='Enter' || e.key===' ') c.classList.toggle('flipped'); });
+
+  return wrap;
+}
+
+/* generate 10 cards */
+function generateCards(count=10){
+  const arr = [];
+  for(let i=0;i<count;i++){
+    arr.push({
+      number: generateVisaNumberInvalid(),
+      name: randomName(),
+      expiry: randomExpiry(),
+      cvv: randomCVV()
+    });
+  }
+  return arr;
+}
+
+/* render */
+const grid = document.getElementById('cardsGrid');
+let currentCards = generateCards(10);
+function render(cards){
+  grid.innerHTML = '';
+  cards.forEach(d => grid.appendChild(buildCardDOM(d)));
+  document.getElementById('countLabel').textContent = cards.length;
+}
+render(currentCards);
+
+/* hero refresh */
+function refreshHero(){
+  const n = generateVisaNumberInvalid();
+  document.getElementById('heroNumber').textContent = formatVisaDisplay(n);
+  document.getElementById('heroName').textContent = randomName();
+  document.getElementById('heroExpiry').textContent = randomExpiry();
+}
+refreshHero();
+
+/* buttons */
+document.getElementById('genBtn').addEventListener('click', ()=>{
+  currentCards = generateCards(10);
+  render(currentCards);
+  refreshHero();
+});
+document.getElementById('regenBtn').addEventListener('click', ()=> refreshHero());
+
+/* download csv */
+function downloadCSV(cards){
+  const headers = ['number','name','expiry','cvv'];
+  const rows = cards.map(c => [c.number, c.name, c.expiry, c.cvv]);
+  const csv = [headers.join(','), ...rows.map(r=> r.map(cell => `"${String(cell).replace(/"/g,'""')}"`).join(','))].join('\n');
+  const blob = new Blob([csv], {type: 'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url;
+  const now = new Date(); const stamp = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}_${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}`;
+  a.download = `visa-cards-${stamp}.csv`;
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+document.getElementById('downloadCsv').addEventListener('click', ()=> downloadCSV(currentCards));
+
+/* modal (شكون حنا) */
+const whoBtn = document.getElementById('whoBtn');
+const modal = document.getElementById('modal');
+const closeModal = document.getElementById('closeModal');
+const backBtn = document.getElementById('backBtn');
+
+whoBtn.addEventListener('click', ()=> {
+  modal.style.display = 'flex';
+  modal.setAttribute('aria-hidden','false');
+});
+closeModal.addEventListener('click', ()=> {
+  modal.style.display = 'none';
+  modal.setAttribute('aria-hidden','true');
+});
+backBtn.addEventListener('click', ()=> {
+  // زر "رجع التقود" يغلق النافذة ويعيدك لصفحة رئيسية (هنا نعيد لغوراء - نفس الصفحة)
+  modal.style.display = 'none';
+  modal.setAttribute('aria-hidden','true');
+  // لو أردت أن يذهب لصفحة index.html أخرى أو مسار مختلف، عيّنه هنا.
+});
+
+/* small console reminder */
+console.log("%cتنبيه: الأرقام هنا للاختبار فقط وغير صالحة.", "color:#ffd86b;font-weight:900");
+</script>
+</body>
+</html>
